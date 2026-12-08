@@ -9,34 +9,69 @@ on:
 
 jobs:
   build:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Build Linux
-        if: matrix.os == 'ubuntu-latest'
         run: cargo build --release
 
-      - name: Build Windows
-        if: matrix.os == 'windows-latest'
-        run: cargo build --release
-
-      - name: Package Linux
-        if: matrix.os == 'ubuntu-latest'
+      - name: Download linuxdeploy
         run: |
-          mkdir rustyping-linux
+          wget -q "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage" -O linuxdeploy-x86_64.AppImage
+          chmod +x linuxdeploy-x86_64.AppImage
+
+      - name: Create AppDir structure
+        run: |
+          mkdir -p AppDir/usr/bin
+          cp target/release/monkeytype-rs AppDir/usr/bin/RusTyping
+          cat > AppDir/RusTyping.desktop << 'EOF'
+          [Desktop Entry]
+          Name=RusTyping
+          Comment=MonkeyType Clone
+          Exec=RusTyping
+          Icon=RusTyping
+          Type=Application
+          Categories=Game;
+          EOF
+
+      - name: Download appimagetool
+        run: |
+          mkdir -p appimagetool
+          cd appimagetool
+          wget -q "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage" -O appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+
+      - name: Build AppImage
+        run: ./appimagetool/appimagetool-x86_64.AppImage AppDir RusTyping-x86_64.AppImage
+
+      - name: Package Linux tarball
+        run: |
+          mkdir -p rustyping-linux
           cp target/release/monkeytype-rs rustyping-linux/RusTyping
           cp README.md LICENSE rustyping-linux/
           tar -czvf rustyping-linux-x86_64.tar.gz rustyping-linux
-        shell: bash
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-artifacts
+          path: |
+            RusTyping-x86_64.AppImage
+            rustyping-linux-x86_64.tar.gz
+
+  build_windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Windows
+        run: cargo build --release
 
       - name: Package Windows
-        if: matrix.os == 'windows-latest'
         shell: pwsh
         run: |
           md rustyping-windows -ErrorAction SilentlyContinue
@@ -46,29 +81,20 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-release
-          path: rustyping-linux-x86_64.tar.gz
-        if: matrix.os == 'ubuntu-latest'
-
-      - uses: actions/upload-artifact@v4
-        with:
           name: windows-release
           path: rustyping-windows-x86_64.zip
-        if: matrix.os == 'windows-latest'
 
   publish:
-    needs: build
+    needs: [build, build_windows]
     runs-on: ubuntu-latest
-    outputs:
-      tag: ${{ github.ref_name }}
     steps:
-      - name: Download Linux Artifact
+      - name: Download Linux Artifacts
         uses: actions/download-artifact@v4
         with:
-          name: linux-release
+          name: linux-artifacts
           path: ./
 
-      - name: Download Windows Artifact
+      - name: Download Windows
         uses: actions/download-artifact@v4
         with:
           name: windows-release
@@ -80,6 +106,7 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: Release ${{ github.ref_name }}
           files: |
+            RusTyping-x86_64.AppImage
             rustyping-linux-x86_64.tar.gz
             rustyping-windows-x86_64.zip
           generate_release_notes: true
