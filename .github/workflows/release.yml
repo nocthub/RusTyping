@@ -18,31 +18,6 @@ jobs:
       - name: Build Linux
         run: cargo build --release
 
-      - name: Create AppDir structure
-        run: |
-          mkdir -p AppDir/usr/bin
-          cp target/release/monkeytype-rs AppDir/usr/bin/RusTyping
-          cat > AppDir/RusTyping.desktop << 'EOF'
-          [Desktop Entry]
-          Name=RusTyping
-          Comment=MonkeyType Clone
-          Exec=RusTyping
-          Icon=RusTyping
-          Type=Application
-          Categories=Game;
-          EOF
-
-      - name: Download appimagetool
-        run: |
-          wget -q "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage" -O appimagetool-x86_64.AppImage
-          chmod +x appimagetool-x86_64.AppImage
-          file appimagetool-x86_64.AppImage | head -1
-
-      - name: Build AppImage
-        run: |
-          ./appimagetool-x86_64.AppImage AppDir RusTyping-x86_64.AppImage || echo "AppImage build failed, continuing with tarball only"
-          ls -la RusTyping-x86_64.AppImage 2>/dev/null || echo "No AppImage created"
-
       - name: Package Linux tarball
         run: |
           mkdir -p rustyping-linux
@@ -53,11 +28,8 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-artifacts
-          path: |
-            RusTyping-x86_64.AppImage
-            rustyping-linux-x86_64.tar.gz
-        continue-on-error: true
+          name: linux-release
+          path: rustyping-linux-x86_64.tar.gz
 
   build_windows:
     runs-on: windows-latest
@@ -86,13 +58,13 @@ jobs:
     needs: [build, build_windows]
     runs-on: ubuntu-latest
     steps:
-      - name: Download Linux Artifacts
+      - name: Download Linux Artifact
         uses: actions/download-artifact@v4
         with:
-          name: linux-artifacts
+          name: linux-release
           path: ./
 
-      - name: Download Windows
+      - name: Download Windows Artifact
         uses: actions/download-artifact@v4
         with:
           name: windows-release
