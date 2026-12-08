@@ -80,12 +80,14 @@ jobs:
           echo "=== Windows files ==="
           ls -la ./windows/
 
-      - name: Create Release with gh CLI
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Release ${{ github.ref_name }}
+          files: |
+            ./linux/rustyping-linux-x86_64.tar.gz
+            ./windows/rustyping-windows-x86_64.zip
+          generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release create ${{ github.ref_name }} \
-            --title "Release ${{ github.ref_name }}" \
-            --generate-notes \
-            ./linux/rustyping-linux-x86_64.tar.gz \
-            ./windows/rustyping-windows-x86_64.zip
