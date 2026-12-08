@@ -73,32 +73,12 @@ jobs:
           name: windows-release
           path: ./
 
-      - name: Create Release
-        uses: actions/create-release@v1
+      - name: Create Release with gh CLI
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: ${{ github.ref_name }}
-          release_name: Release ${{ github.ref_name }}
-          draft: false
-          prerelease: false
-
-      - name: Upload Linux Asset
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: ./rustyping-linux-x86_64.tar.gz
-          asset_name: rustyping-linux-x86_64.tar.gz
-          asset_content_type: application/gzip
-
-      - name: Upload Windows Asset
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: ./rustyping-windows-x86_64.zip
-          asset_name: rustyping-windows-x86_64.zip
-          asset_content_type: application/zip
+        run: |
+          gh release create ${{ github.ref_name }} \
+            --title "Release ${{ github.ref_name }}" \
+            --generate-notes \
+            rustyping-linux-x86_64.tar.gz \
+            rustyping-windows-x86_64.zip
