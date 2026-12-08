@@ -18,13 +18,11 @@ jobs:
       - name: Build Linux
         run: cargo build --release
 
-      - name: Download appimagetool
-        run: wget -q "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage" -O appimagetool-x86_64.AppImage && chmod +x appimagetool-x86_64.AppImage
-
       - name: Create AppDir structure
         run: |
           mkdir -p AppDir/usr/bin
           cp target/release/monkeytype-rs AppDir/usr/bin/RusTyping
+          mkdir -p AppDir/usr/share/icons/hicolor/256x256/apps
           cat > AppDir/RusTyping.desktop << 'EOF'
           [Desktop Entry]
           Name=RusTyping
@@ -34,6 +32,13 @@ jobs:
           Type=Application
           Categories=Game;
           EOF
+          # Create a simple placeholder icon (red square)
+          convert -size 256x256 xc:red AppDir/usr/share/icons/hicolor/256x256/apps/RusTyping.png 2>/dev/null || echo "No icon created"
+
+      - name: Download appimagetool
+        run: |
+          wget -q "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage" -O appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
 
       - name: Build AppImage
         run: ./appimagetool-x86_64.AppImage AppDir RusTyping-x86_64.AppImage
