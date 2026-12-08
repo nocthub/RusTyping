@@ -37,26 +37,24 @@ jobs:
 
       - name: Package Windows
         if: matrix.os == 'windows-latest'
-        run: |
-          md rustyping-windows
-          copy target\release\monkeytype-rs.exe rustyping-windows\RusTyping.exe
-          copy README.md LICENSE rustyping-windows
-          Compress-Archive -Path rustyping-windows -DestinationPath rustyping-windows-x86_64.zip
         shell: pwsh
+        run: |
+          md rustyping-windows -ErrorAction SilentlyContinue
+          Copy-Item -Path target\release\monkeytype-rs.exe -Destination rustyping-windows\RusTyping.exe -Force
+          Copy-Item -Path README.md, LICENSE -Destination rustyping-windows
+          Compress-Archive -Path rustyping-windows -DestinationPath rustyping-windows-x86_64.zip -Force
 
-      - name: Upload Linux Artifact
-        if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: linux-release
           path: rustyping-linux-x86_64.tar.gz
+        if: matrix.os == 'ubuntu-latest'
 
-      - name: Upload Windows Artifact
-        if: matrix.os == 'windows-latest'
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: windows-release
           path: rustyping-windows-x86_64.zip
+        if: matrix.os == 'windows-latest'
 
   publish:
     needs: build
@@ -77,7 +75,7 @@ jobs:
           path: ./
 
       - name: Create Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: Release ${{ github.ref_name }}
