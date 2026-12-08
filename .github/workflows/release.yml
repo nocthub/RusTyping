@@ -38,9 +38,9 @@ jobs:
       - name: Package Windows
         if: matrix.os == 'windows-latest'
         run: |
-          New-Item -ItemType Directory -Force -Path rustyping-windows
-          Copy-Item target\release\monkeytype-rs.exe rustyping-windows\RusTyping.exe
-          Copy-Item README.md LICENSE rustyping-windows\
+          mkdir rustyping-windows
+          copy target\release\monkeytype-rs.exe rustyping-windows\RusTyping.exe
+          copy README.md LICENSE rustyping-windows\
           Compress-Archive -Path rustyping-windows -DestinationPath rustyping-windows-x86_64.zip
         shell: pwsh
 
