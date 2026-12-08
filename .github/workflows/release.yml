@@ -20,10 +20,13 @@ jobs:
 
       - name: Package Linux tarball
         run: |
-          mkdir -p rustyping-linux
-          cp target/release/monkeytype-rs rustyping-linux/RusTyping
-          cp README.md LICENSE rustyping-linux/
-          tar -czvf rustyping-linux-x86_64.tar.gz rustyping-linux
+          mkdir -p dist
+          cp target/release/monkeytype-rs dist/RusTyping
+          chmod +x dist/RusTyping
+          cp README.md LICENSE dist/
+          cd dist
+          tar -czvf ../rustyping-linux-x86_64.tar.gz .
+          cd ..
           ls -la rustyping-linux-x86_64.tar.gz
 
       - uses: actions/upload-artifact@v4
@@ -44,7 +47,7 @@ jobs:
       - name: Package Windows
         shell: pwsh
         run: |
-          mkdir rustyping-windows -Force
+          New-Item -ItemType Directory -Force -Path rustyping-windows
           Copy-Item -Path target\release\monkeytype-rs.exe -Destination rustyping-windows\RusTyping.exe -Force
           Copy-Item -Path README.md, LICENSE -Destination rustyping-windows
           Compress-Archive -Path rustyping-windows -DestinationPath rustyping-windows-x86_64.zip -Force
