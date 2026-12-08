@@ -65,13 +65,20 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: linux-release
-          path: ./
+          path: ./linux
 
       - name: Download Windows Artifact
         uses: actions/download-artifact@v4
         with:
           name: windows-release
-          path: ./
+          path: ./windows
+
+      - name: Debug - List files
+        run: |
+          echo "=== Linux files ==="
+          ls -la ./linux/
+          echo "=== Windows files ==="
+          ls -la ./windows/
 
       - name: Create Release with gh CLI
         env:
@@ -80,5 +87,5 @@ jobs:
           gh release create ${{ github.ref_name }} \
             --title "Release ${{ github.ref_name }}" \
             --generate-notes \
-            rustyping-linux-x86_64.tar.gz \
-            rustyping-windows-x86_64.zip
+            ./linux/rustyping-linux-x86_64.tar.gz \
+            ./windows/rustyping-windows-x86_64.zip
