@@ -1,0 +1,91 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  release:
+    types: [published]
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Rust (Windows)
+        if: matrix.os == 'windows-latest'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Linux
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo build --release
+
+      - name: Build Windows
+        if: matrix.os == 'windows-latest'
+        run: cargo build --release
+
+      - name: Package Linux
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          mkdir rustyping-linux
+          cp target/release/monkeytype-rs rustyping-linux/RusTyping
+          cp README.md LICENSE rustyping-linux/
+          tar -czvf rustyping-linux-x86_64.tar.gz rustyping-linux
+        shell: bash
+
+      - name: Package Windows
+        if: matrix.os == 'windows-latest'
+        run: |
+          New-Item -ItemType Directory -Force -Path rustyping-windows
+          Copy-Item target\release\monkeytype-rs.exe rustyping-windows\RusTyping.exe
+          Copy-Item README.md LICENSE rustyping-windows\
+          Compress-Archive -Path rustyping-windows -DestinationPath rustyping-windows-x86_64.zip
+        shell: pwsh
+
+      - name: Upload Linux Artifact
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-release
+          path: rustyping-linux-x86_64.tar.gz
+
+      - name: Upload Windows Artifact
+        if: matrix.os == 'windows-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: rustyping-windows-x86_64.zip
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Linux Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-release
+          path: ./
+
+      - name: Download Windows Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: ./
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            rustyping-linux-x86_64.tar.gz
+            rustyping-windows-x86_64.zip
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
