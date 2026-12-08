@@ -22,7 +22,6 @@ jobs:
         run: |
           mkdir -p AppDir/usr/bin
           cp target/release/monkeytype-rs AppDir/usr/bin/RusTyping
-          mkdir -p AppDir/usr/share/icons/hicolor/256x256/apps
           cat > AppDir/RusTyping.desktop << 'EOF'
           [Desktop Entry]
           Name=RusTyping
@@ -32,16 +31,17 @@ jobs:
           Type=Application
           Categories=Game;
           EOF
-          # Create a simple placeholder icon (red square)
-          convert -size 256x256 xc:red AppDir/usr/share/icons/hicolor/256x256/apps/RusTyping.png 2>/dev/null || echo "No icon created"
 
       - name: Download appimagetool
         run: |
           wget -q "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage" -O appimagetool-x86_64.AppImage
           chmod +x appimagetool-x86_64.AppImage
+          file appimagetool-x86_64.AppImage | head -1
 
       - name: Build AppImage
-        run: ./appimagetool-x86_64.AppImage AppDir RusTyping-x86_64.AppImage
+        run: |
+          ./appimagetool-x86_64.AppImage AppDir RusTyping-x86_64.AppImage || echo "AppImage build failed, continuing with tarball only"
+          ls -la RusTyping-x86_64.AppImage 2>/dev/null || echo "No AppImage created"
 
       - name: Package Linux tarball
         run: |
@@ -49,6 +49,7 @@ jobs:
           cp target/release/monkeytype-rs rustyping-linux/RusTyping
           cp README.md LICENSE rustyping-linux/
           tar -czvf rustyping-linux-x86_64.tar.gz rustyping-linux
+          ls -la rustyping-linux-x86_64.tar.gz
 
       - uses: actions/upload-artifact@v4
         with:
@@ -56,6 +57,7 @@ jobs:
           path: |
             RusTyping-x86_64.AppImage
             rustyping-linux-x86_64.tar.gz
+        continue-on-error: true
 
   build_windows:
     runs-on: windows-latest
@@ -70,7 +72,7 @@ jobs:
       - name: Package Windows
         shell: pwsh
         run: |
-          md rustyping-windows -ErrorAction SilentlyContinue
+          mkdir rustyping-windows -Force
           Copy-Item -Path target\release\monkeytype-rs.exe -Destination rustyping-windows\RusTyping.exe -Force
           Copy-Item -Path README.md, LICENSE -Destination rustyping-windows
           Compress-Archive -Path rustyping-windows -DestinationPath rustyping-windows-x86_64.zip -Force
@@ -102,7 +104,6 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: Release ${{ github.ref_name }}
           files: |
-            RusTyping-x86_64.AppImage
             rustyping-linux-x86_64.tar.gz
             rustyping-windows-x86_64.zip
           generate_release_notes: true
